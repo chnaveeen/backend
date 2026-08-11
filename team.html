@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nightshift — Team Roster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0F1419;
+    --surface: #171E26;
+    --surface-2: #1E2730;
+    --border: #2A3440;
+    --amber: #F5A623;
+    --amber-dim: #C9871A;
+    --blue: #4A9EFF;
+    --text: #F4F1EA;
+    --text-muted: #8B94A3;
+    --text-faint: #5C6572;
+    --danger: #E5654E;
+    --radius: 14px;
+    --max: 1180px;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; letter-spacing:-0.01em; }
+  .mono{ font-family:'JetBrains Mono', monospace; letter-spacing:0.02em; }
+  a{ color:inherit; text-decoration:none; }
+  button{ font-family:inherit; cursor:pointer; }
+
+  ::selection{ background:var(--amber); color:#12100C; }
+
+  :focus-visible{
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Ambient backdrop ---------- */
+  .backdrop{
+    position:fixed; inset:0; z-index:-1; overflow:hidden;
+  }
+  .glow{
+    position:absolute;
+    width:60vw; height:60vw; max-width:600px; max-height:600px;
+    border-radius:50%;
+    filter:blur(90px);
+    opacity:0.16;
+  }
+  .glow.amber{ background:var(--amber); top:-10%; left:-10%; }
+  .glow.blue{ background:var(--blue); bottom:-15%; right:-10%; opacity:0.10; }
+
+  /* ================= NAVBAR ================= */
+  .navbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(15,20,25,0.85);
+    backdrop-filter: blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-inner{
+    max-width:var(--max); margin:0 auto;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0.9rem 1.25rem;
+  }
+  .brand{ display:flex; align-items:center; gap:0.55rem; font-weight:700; font-size:1.05rem; }
+  .brand-mark{
+    width:30px; height:30px; border-radius:9px;
+    background:linear-gradient(135deg, var(--amber), var(--amber-dim));
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .nav-links{ display:none; gap:1.75rem; align-items:center; }
+  .nav-links a{ font-size:0.9rem; color:var(--text-muted); transition:color .15s; }
+  .nav-links a:hover, .nav-links a.active{ color:var(--text); }
+  .nav-links a.active{ font-weight:600; }
+
+  .nav-actions{ display:flex; align-items:center; gap:0.6rem; }
+  .btn{
+    border:none; border-radius:9px; padding:0.55rem 1rem;
+    font-size:0.85rem; font-weight:600; transition:transform .12s, opacity .12s, background .15s;
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn-ghost{ background:transparent; color:var(--text-muted); }
+  .btn-ghost:hover{ color:var(--text); background:var(--surface); }
+  .btn-primary{
+    background:var(--amber); color:#161005;
+  }
+  .btn-primary:hover{ background:#ffb63e; }
+
+  .menu-toggle{
+    background:transparent; border:1px solid var(--border); border-radius:9px;
+    width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+    color:var(--text);
+  }
+
+  .mobile-panel{
+    display:none;
+    flex-direction:column;
+    border-bottom:1px solid var(--border);
+    background:var(--surface);
+    padding:0.75rem 1.25rem 1.1rem;
+  }
+  .mobile-panel.open{ display:flex; }
+  .mobile-panel a{
+    padding:0.7rem 0.2rem; font-size:0.95rem; color:var(--text-muted);
+    border-bottom:1px solid var(--border);
+  }
+  .mobile-panel a.active{ color:var(--text); font-weight:600; }
+  .mobile-panel a:last-of-type{ border-bottom:none; }
+
+  @media (min-width:760px){
+    .nav-links{ display:flex; }
+    .menu-toggle{ display:none; }
+  }
+
+  /* ================= MAIN CONTENT ================= */
+  main{ flex:1; padding:2rem 1.25rem 4rem; }
+  .shell{ max-width:var(--max); margin:0 auto; }
+
+  .header-section{ margin-bottom:3rem; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:0.4rem;
+    font-size:0.72rem; text-transform:uppercase;
+    color:var(--amber); font-weight:600; letter-spacing:0.08em;
+    background:rgba(245,166,35,0.1);
+    border:1px solid rgba(245,166,35,0.25);
+    padding:0.3rem 0.65rem; border-radius:100px;
+    margin-bottom:0.75rem;
+  }
+  .header-section h1{ font-size:2.2rem; font-weight:700; margin-bottom:0.4rem; }
+  .header-section p{ color:var(--text-muted); font-size:0.95rem; }
+
+  /* Team Cards Grid */
+  .team-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap:1.5rem;
+  }
+
+  .team-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:1.5rem;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    transition:transform .15s, border-color .15s;
+  }
+  .team-card:hover{
+    transform:translateY(-2px);
+    border-color:var(--text-faint);
+  }
+
+  .team-avatar{
+    width:76px; height:76px; border-radius:50%; object-fit:cover;
+    border:2px solid var(--border); background:var(--surface-2);
+    margin-bottom:1rem;
+  }
+  .team-avatar-letters{
+    width:76px; height:76px; border-radius:50%;
+    background:linear-gradient(135deg, var(--amber), var(--amber-dim));
+    color:#161005; font-size:1.8rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--border);
+    margin-bottom:1rem;
+  }
+
+  .team-name{ font-size:1.1rem; font-weight:600; margin-bottom:0.2rem; }
+  .team-role{
+    font-size:0.72rem; font-weight:600; text-transform:uppercase;
+    letter-spacing:0.04em; color:var(--text-muted);
+    background:var(--surface-2); border:1px solid var(--border);
+    padding:0.15rem 0.5rem; border-radius:100px;
+    margin-bottom:1.25rem;
+  }
+
+  .contact-details{
+    width:100%; border-top:1px solid var(--border);
+    padding-top:1rem; display:flex; flex-direction:column; gap:0.6rem;
+    text-align:left; font-size:0.82rem;
+  }
+  .detail-row{ display:flex; flex-direction:column; gap:0.15rem; }
+  .detail-lbl{ font-size:0.68rem; text-transform:uppercase; color:var(--text-faint); font-weight:600; }
+  .detail-val{ color:var(--text-muted); word-break:break-all; }
+
+  /* ================= FOOTER ================= */
+  footer{ border-top:1px solid var(--border); background:var(--surface); margin-top:auto; }
+  .footer-inner{ max-width:var(--max); margin:0 auto; padding:1.5rem 1.25rem; display:flex; flex-direction:column; gap:1rem; align-items:center; justify-content:space-between; }
+  .copyright{ font-size:0.78rem; color:var(--text-faint); text-align:center; }
+  @media (min-width:600px){
+    .footer-inner{ flex-direction:row; }
+  }
+</style>
+</head>
+<body>
+
+<div class="backdrop">
+  <div class="glow amber"></div>
+  <div class="glow blue"></div>
+</div>
+
+<!-- ================= NAVBAR ================= -->
+<header class="navbar">
+  <div class="nav-inner">
+    <a href="#" class="brand" id="brandLink">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5Z" fill="#161005"/></svg>
+      </span>
+      Nightshift
+    </a>
+
+    <nav class="nav-links" aria-label="Primary" id="navLinks">
+      <a href="schedules.html">Schedules</a>
+      <a href="team.html" class="active">Team</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="help.html">Help</a>
+    </nav>
+
+    <div class="nav-actions" id="navActions">
+      <button class="btn btn-ghost" id="logoutBtn">Logout</button>
+    </div>
+  </div>
+
+  <div class="mobile-panel" id="mobilePanel">
+    <a href="schedules.html">Schedules</a>
+    <a href="team.html" class="active">Team</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="help.html">Help</a>
+    <a href="#" id="mobileLogoutBtn">Logout</a>
+  </div>
+</header>
+
+<!-- ================= MAIN CONTENT ================= -->
+<main>
+  <div class="shell">
+    
+    <div class="header-section">
+      <span class="eyebrow">Night Shift Crew</span>
+      <h1>Team Roster</h1>
+      <p>Connect with other overnight workers on your active shift coverage.</p>
+    </div>
+
+    <!-- Team Grid list -->
+    <div class="team-grid" id="teamGrid">
+      <div style="grid-column: 1/-1; text-align:center; color:var(--text-faint); padding:3rem;">Syncing roster contacts...</div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="footer-inner">
+    <div class="copyright">
+      <span>© 2026 Nightshift, Inc. All rights reserved.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Mobile nav toggle
+  const menuToggle = document.getElementById('menuToggle');
+  const mobilePanel = document.getElementById('mobilePanel');
+  menuToggle.addEventListener('click', () => {
+    mobilePanel.classList.toggle('open');
+  });
+
+  // Verify Session and Roster Load
+  fetch('/api/auth/session')
+    .then(res => res.json())
+    .then(data => {
+      if (!data.logged_in) {
+        window.location.href = '1.html';
+        return;
+      }
+
+      const dashboardUrl = (data.user.role_name === 'Admin') ? 'admin_dashboard.html' : 'dashboard.html';
+      const dashboardName = (data.user.role_name === 'Admin') ? 'Admin Roster' : 'Dashboard';
+
+      // Desktop navlinks
+      const navLinks = document.getElementById('navLinks');
+      navLinks.innerHTML = `
+        <a href="${dashboardUrl}">${dashboardName}</a>
+        <a href="schedules.html">Schedules</a>
+        <a href="team.html" class="active">Team</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="help.html">Help</a>
+      `;
+
+      // Desktop actions
+      const navActions = document.getElementById('navActions');
+      navActions.innerHTML = `
+        <a href="profile.html" class="btn btn-ghost">Settings</a>
+        <button class="btn btn-primary" id="logoutBtn">Logout</button>
+      `;
+
+      // Mobile panel
+      const mobilePanel = document.getElementById('mobilePanel');
+      mobilePanel.innerHTML = `
+        <a href="${dashboardUrl}">${dashboardName}</a>
+        <a href="schedules.html">Schedules</a>
+        <a href="team.html" class="active">Team</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="help.html">Help</a>
+        <a href="profile.html">Settings</a>
+        <a href="#" id="mobileLogoutBtn">Logout</a>
+      `;
+
+      // Logout handler
+      const doLogout = (e) => {
+        e.preventDefault();
+        fetch('/api/auth/logout', { method: 'POST' })
+          .then(() => window.location.href = '1.html');
+      };
+      document.getElementById('logoutBtn').addEventListener('click', doLogout);
+      document.getElementById('mobileLogoutBtn').addEventListener('click', doLogout);
+
+      document.getElementById('brandLink').href = dashboardUrl;
+
+      // Load Team Roster details
+      return fetch('/api/profile/team');
+    })
+    .then(res => res ? res.json() : null)
+    .then(data => {
+      if (!data) return;
+      const grid = document.getElementById('teamGrid');
+      
+      if (!data.success) {
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:var(--danger); padding:3rem;">${data.message}</div>`;
+        return;
+      }
+
+      if (data.team.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:var(--text-faint); padding:3rem;">No teammates found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = '';
+      data.team.forEach(member => {
+        const card = document.createElement('div');
+        card.className = 'team-card';
+
+        // Avatar
+        let avatarHtml = '';
+        if (member.profile_picture) {
+          avatarHtml = `<img src="/${member.profile_picture}" alt="${member.name} Avatar" class="team-avatar" />`;
+        } else {
+          const letter = member.name.charAt(0).toUpperCase();
+          avatarHtml = `<div class="team-avatar-letters">${letter}</div>`;
+        }
+
+        card.innerHTML = `
+          ${avatarHtml}
+          <h3 class="team-name">${member.name}</h3>
+          <span class="team-role">${member.role_name}</span>
+          <div class="contact-details">
+            <div class="detail-row">
+              <span class="detail-lbl">Email</span>
+              <span class="detail-val">${member.email}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-lbl">Phone</span>
+              <span class="detail-val">${member.phone ? member.phone : '<em style="color:var(--text-faint);">No phone</em>'}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    })
+    .catch(err => {
+      console.error('Session verify failed:', err);
+      window.location.href = '1.html';
+    });
+</script>
+</body>
+</html>

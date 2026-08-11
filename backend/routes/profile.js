@@ -194,4 +194,27 @@ router.post('/upload-avatar', (req, res) => {
   });
 });
 
+// @route   GET /api/profile/team
+// @desc    Retrieve team members list (Name, Email, Phone, Avatar)
+router.get('/team', async (req, res) => {
+  try {
+    const teammates = await User.find()
+      .populate('role', 'name')
+      .select('name email phone profilePicture role');
+    
+    const formatted = teammates.map(user => ({
+      name: user.name,
+      email: user.email,
+      phone: user.phone || '',
+      profile_picture: user.profilePicture || '',
+      role_name: user.role.name
+    }));
+
+    return res.json({ success: true, team: formatted });
+  } catch (err) {
+    console.error('Teammate fetch API error:', err);
+    return res.status(500).json({ success: false, message: 'Server error retrieving teammates.' });
+  }
+});
+
 module.exports = router;
