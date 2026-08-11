@@ -1,34 +1,3 @@
-<?php
-require_once __DIR__ . '/backend/middleware/require_login.php';
-
-// Redirect Admin to their dashboard
-if ((int)$_SESSION['role_id'] === 1) {
-    header('Location: admin_dashboard.php');
-    exit;
-}
-
-// Fetch fresh user data from DB to reflect updates immediately
-require_once __DIR__ . '/backend/config/database.php';
-try {
-    $stmt = $pdo->prepare("SELECT name, email, phone, profile_picture FROM users WHERE id = :id LIMIT 1");
-    $stmt->execute(['id' => $_SESSION['user_id']]);
-    $user = $stmt->fetch();
-    
-    if (!$user) {
-        // If user was deleted from the database
-        header('Location: backend/auth/logout.php');
-        exit;
-    }
-} catch (PDOException $e) {
-    error_log("Dashboard select error: " . $e->getMessage());
-    $user = [
-        'name' => $_SESSION['name'],
-        'email' => $_SESSION['email'],
-        'phone' => '',
-        'profile_picture' => null
-    ];
-}
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -293,7 +262,7 @@ try {
 <!-- ================= NAVBAR ================= -->
 <header class="navbar">
   <div class="nav-inner">
-    <a href="dashboard.php" class="brand">
+    <a href="dashboard.html" class="brand">
       <span class="brand-mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5Z" fill="#161005"/></svg>
       </span>
@@ -301,12 +270,12 @@ try {
     </a>
 
     <nav class="nav-links" aria-label="Primary">
-      <a href="dashboard.php" class="active">Dashboard</a>
-      <a href="profile.php">Profile Settings</a>
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="profile.html">Profile Settings</a>
     </nav>
 
     <div class="nav-actions">
-      <a href="backend/auth/logout.php" class="btn btn-ghost">Logout</a>
+      <button class="btn btn-ghost" id="logoutBtn">Logout</button>
       <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
         <svg id="menuIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         <svg id="menuIconClose" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -315,9 +284,9 @@ try {
   </div>
 
   <div class="mobile-panel" id="mobilePanel">
-    <a href="dashboard.php" class="active">Dashboard</a>
-    <a href="profile.php">Profile Settings</a>
-    <a href="backend/auth/logout.php">Logout</a>
+    <a href="dashboard.html" class="active">Dashboard</a>
+    <a href="profile.html">Profile Settings</a>
+    <a href="#" id="mobileLogoutBtn">Logout</a>
   </div>
 </header>
 
@@ -327,7 +296,7 @@ try {
     
     <div class="welcome-header">
       <span class="eyebrow">User Dashboard</span>
-      <h1>Welcome back, <?php echo htmlspecialchars($user['name']); ?>!</h1>
+      <h1>Welcome back, <span id="welcomeName">Member</span>!</h1>
       <p>Manage your Nightshift profile and view active roster statistics.</p>
     </div>
 
@@ -335,24 +304,20 @@ try {
       
       <!-- Profile Overview Sidebar -->
       <aside class="profile-sidebar">
-        <div class="avatar-wrap">
-          <?php if (!empty($user['profile_picture']) && file_exists(__DIR__ . '/' . $user['profile_picture'])): ?>
-            <img src="<?php echo htmlspecialchars($user['profile_picture']); ?>" alt="Profile avatar" class="avatar" />
-          <?php else: ?>
-            <div class="avatar-letters"><?php echo strtoupper(substr(htmlspecialchars($user['name']), 0, 1)); ?></div>
-          <?php endif; ?>
+        <div class="avatar-wrap" id="avatarWrap">
+          <div class="avatar-letters">...</div>
         </div>
-        <h2><?php echo htmlspecialchars($user['name']); ?></h2>
-        <span class="role-badge"><?php echo htmlspecialchars($_SESSION['role_name']); ?></span>
+        <h2 id="profileName">Loading...</h2>
+        <span class="role-badge" id="profileRole">...</span>
 
         <div class="profile-info-list">
           <div class="info-item">
             <span class="info-label">Email Address</span>
-            <span class="info-val"><?php echo htmlspecialchars($user['email']); ?></span>
+            <span class="info-val" id="profileEmail">...</span>
           </div>
           <div class="info-item">
             <span class="info-label">Phone Number</span>
-            <span class="info-val"><?php echo !empty($user['phone']) ? htmlspecialchars($user['phone']) : '<em style="color:var(--text-faint)">No phone added</em>'; ?></span>
+            <span class="info-val" id="profilePhone">...</span>
           </div>
         </div>
       </aside>
@@ -380,7 +345,7 @@ try {
         <div class="action-card">
           <h3>Roster Details & Profile Configuration</h3>
           <p>Keep your contact details up to date so your team members can reach you for shift swaps. You can update your full name, email, phone number, and password, as well as upload a profile picture.</p>
-          <a href="profile.php" class="btn btn-primary">
+          <a href="profile.html" class="btn btn-primary">
             Edit profile
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
@@ -424,6 +389,68 @@ try {
     iconOpen.style.display = open ? 'none' : 'block';
     iconClose.style.display = open ? 'block' : 'none';
   });
+
+  // Fetch Session status and details
+  fetch('/api/auth/session')
+    .then(res => res.json())
+    .then(data => {
+      if (!data.logged_in) {
+        window.location.href = '1.html';
+        return;
+      }
+      if (data.user.role_name === 'Admin') {
+        window.location.href = 'admin_dashboard.html';
+        return;
+      }
+
+      document.getElementById('welcomeName').innerText = data.user.name;
+      
+      // Load user profile details
+      return fetch('/api/profile');
+    })
+    .then(res => res ? res.json() : null)
+    .then(data => {
+      if (!data || !data.success) return;
+      const user = data.user;
+
+      document.getElementById('profileName').innerText = user.name;
+      document.getElementById('profileRole').innerText = user.role_name;
+      document.getElementById('profileEmail').innerText = user.email;
+      document.getElementById('profilePhone').innerHTML = user.phone ? user.phone : '<em style="color:var(--text-faint)">No phone added</em>';
+
+      const avatarWrap = document.getElementById('avatarWrap');
+      if (user.profile_picture) {
+        avatarWrap.innerHTML = `<img src="/${user.profile_picture}" alt="Profile avatar" class="avatar" />`;
+      } else {
+        const initial = user.name.charAt(0).toUpperCase();
+        avatarWrap.innerHTML = `<div class="avatar-letters">${initial}</div>`;
+      }
+    })
+    .catch(err => {
+      console.error('Error loading dashboard data:', err);
+      window.location.href = '1.html';
+    });
+
+  // Logout operations
+  function handleLogout(e) {
+    e.preventDefault();
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json'
+      }
+    })
+    .then(() => {
+      window.location.href = '1.html';
+    })
+    .catch(err => {
+      console.error('Logout error:', err);
+      window.location.href = '1.html';
+    });
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+  document.getElementById('mobileLogoutBtn').addEventListener('click', handleLogout);
 </script>
 </body>
 </html>

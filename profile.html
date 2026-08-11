@@ -1,30 +1,3 @@
-<?php
-require_once __DIR__ . '/backend/middleware/require_login.php';
-
-// Fetch current user details
-require_once __DIR__ . '/backend/config/database.php';
-try {
-    $stmt = $pdo->prepare("SELECT name, email, phone, profile_picture FROM users WHERE id = :id LIMIT 1");
-    $stmt->execute(['id' => $_SESSION['user_id']]);
-    $user = $stmt->fetch();
-    
-    if (!$user) {
-        header('Location: backend/auth/logout.php');
-        exit;
-    }
-} catch (PDOException $e) {
-    error_log("Profile load database error: " . $e->getMessage());
-    $user = [
-        'name' => $_SESSION['name'],
-        'email' => $_SESSION['email'],
-        'phone' => '',
-        'profile_picture' => null
-    ];
-}
-
-// Redirect path back to dashboard depending on role
-$dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'dashboard.php';
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -317,7 +290,7 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
 <!-- ================= NAVBAR ================= -->
 <header class="navbar">
   <div class="nav-inner">
-    <a href="<?php echo $dashboardUrl; ?>" class="brand">
+    <a href="dashboard.html" class="brand" id="brandLink">
       <span class="brand-mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5Z" fill="#161005"/></svg>
       </span>
@@ -325,12 +298,12 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
     </a>
 
     <nav class="nav-links" aria-label="Primary">
-      <a href="<?php echo $dashboardUrl; ?>">Dashboard</a>
-      <a href="profile.php" class="active">Profile Settings</a>
+      <a href="dashboard.html" id="dashboardLink">Dashboard</a>
+      <a href="profile.html" class="active">Profile Settings</a>
     </nav>
 
     <div class="nav-actions">
-      <a href="backend/auth/logout.php" class="btn btn-ghost">Logout</a>
+      <button class="btn btn-ghost" id="logoutBtn">Logout</button>
       <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
         <svg id="menuIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         <svg id="menuIconClose" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -339,9 +312,9 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
   </div>
 
   <div class="mobile-panel" id="mobilePanel">
-    <a href="<?php echo $dashboardUrl; ?>">Dashboard</a>
-    <a href="profile.php" class="active">Profile Settings</a>
-    <a href="backend/auth/logout.php">Logout</a>
+    <a href="dashboard.html" id="mobileDashboardLink">Dashboard</a>
+    <a href="profile.html" class="active">Profile Settings</a>
+    <a href="#" id="mobileLogoutBtn">Logout</a>
   </div>
 </header>
 
@@ -349,7 +322,7 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
 <main>
   <div class="shell">
     
-    <a href="<?php echo $dashboardUrl; ?>" class="back-btn">
+    <a href="dashboard.html" class="back-btn" id="backLink">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       Back to Dashboard
     </a>
@@ -365,12 +338,8 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
       <aside class="avatar-card">
         <div class="form-banner" id="avatarBanner" style="display:none; width:100%;"></div>
         
-        <div class="avatar-wrap">
-          <?php if (!empty($user['profile_picture']) && file_exists(__DIR__ . '/' . $user['profile_picture'])): ?>
-            <img src="<?php echo htmlspecialchars($user['profile_picture']); ?>" alt="Profile avatar" class="avatar" id="avatarPreview" />
-          <?php else: ?>
-            <div class="avatar-letters" id="avatarFallback"><?php echo strtoupper(substr(htmlspecialchars($user['name']), 0, 1)); ?></div>
-          <?php endif; ?>
+        <div class="avatar-wrap" id="avatarWrap">
+          <div class="avatar-letters" id="avatarFallback">...</div>
         </div>
 
         <form id="avatarForm">
@@ -393,19 +362,19 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
           
           <div class="field" id="nameField">
             <label for="name">Full Name</label>
-            <input type="text" id="name" value="<?php echo htmlspecialchars($user['name']); ?>" placeholder="Jordan Lee" required />
+            <input type="text" id="name" placeholder="Jordan Lee" required />
             <div class="field-error">Please enter your name (letters and spaces only).</div>
           </div>
 
           <div class="field" id="emailField">
             <label for="email">Work Email</label>
-            <input type="email" id="email" value="<?php echo htmlspecialchars($user['email']); ?>" placeholder="you@company.com" required />
+            <input type="email" id="email" placeholder="you@company.com" required />
             <div class="field-error">Please enter a valid email address.</div>
           </div>
 
           <div class="field" id="phoneField">
             <label for="phone">Phone Number</label>
-            <input type="text" id="phone" value="<?php echo htmlspecialchars($user['phone']); ?>" placeholder="+15550100" />
+            <input type="text" id="phone" placeholder="+15550100" />
             <div class="field-error">Please enter a phone number.</div>
           </div>
 
@@ -488,6 +457,61 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
   }
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  // Global variables to dynamic render
+  let userDashboardUrl = 'dashboard.html';
+
+  // Load Session and Profile Details
+  fetch('/api/auth/session')
+    .then(res => res.json())
+    .then(data => {
+      if (!data.logged_in) {
+        window.location.href = '1.html';
+        return;
+      }
+      
+      // Update redirection links if Admin
+      if (data.user.role_name === 'Admin') {
+        userDashboardUrl = 'admin_dashboard.html';
+        document.getElementById('brandLink').href = userDashboardUrl;
+        document.getElementById('dashboardLink').href = userDashboardUrl;
+        document.getElementById('dashboardLink').innerText = 'Admin Roster';
+        document.getElementById('mobileDashboardLink').href = userDashboardUrl;
+        document.getElementById('mobileDashboardLink').innerText = 'Admin Roster';
+        document.getElementById('backLink').href = userDashboardUrl;
+        document.getElementById('backLink').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Back to Admin Roster`;
+      }
+
+      // Fetch user profile values
+      return fetch('/api/profile');
+    })
+    .then(res => res ? res.json() : null)
+    .then(data => {
+      if (!data || !data.success) return;
+      const user = data.user;
+
+      // Fill in details
+      document.getElementById('name').value = user.name;
+      document.getElementById('email').value = user.email;
+      document.getElementById('phone').value = user.phone;
+
+      // Avatar render
+      renderAvatar(user.profile_picture, user.name);
+    })
+    .catch(err => {
+      console.error('Session loading failed:', err);
+      window.location.href = '1.html';
+    });
+
+  function renderAvatar(pictureUrl, name) {
+    const avatarWrap = document.getElementById('avatarWrap');
+    if (pictureUrl) {
+      avatarWrap.innerHTML = `<img src="/${pictureUrl}" alt="Profile avatar" class="avatar" id="avatarPreview" />`;
+    } else {
+      const initial = name.charAt(0).toUpperCase();
+      avatarWrap.innerHTML = `<div class="avatar-letters" id="avatarFallback">${initial}</div>`;
+    }
+  }
+
   // File Upload Handling
   const fileInput = document.getElementById('profilePicture');
   const fileLabel = document.getElementById('fileLabel');
@@ -524,7 +548,7 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
     uploadBtn.disabled = true;
     uploadBtn.innerText = 'Uploading...';
 
-    fetch('backend/profile/upload_picture.php', {
+    fetch('/api/profile/upload-avatar', {
       method: 'POST',
       body: formData
     })
@@ -539,23 +563,21 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
     .then(data => {
       showBanner(avatarBanner, data.message, true);
       
-      // Update image previews immediately on client
+      // Update image preview with cache breaker
       const preview = document.getElementById('avatarPreview');
       if (preview) {
-        preview.src = data.path + '?' + new Date().getTime(); // break cache
+        preview.src = '/' + data.path + '?' + new Date().getTime();
       } else {
         const fallback = document.getElementById('avatarFallback');
-        if (fallback) {
-          const newImg = document.createElement('img');
-          newImg.id = 'avatarPreview';
-          newImg.className = 'avatar';
-          newImg.alt = 'Profile avatar';
-          newImg.src = data.path;
-          fallback.parentNode.replaceChild(newImg, fallback);
-        }
+        const newImg = document.createElement('img');
+        newImg.id = 'avatarPreview';
+        newImg.className = 'avatar';
+        newImg.alt = 'Profile avatar';
+        newImg.src = '/' + data.path;
+        fallback.parentNode.replaceChild(newImg, fallback);
       }
       
-      // Reset upload form
+      // Reset form
       fileInput.value = '';
       fileLabel.innerText = 'Choose image file...';
       uploadBtn.innerText = 'Upload Photo';
@@ -567,7 +589,7 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
     });
   });
 
-  // Profile Form Handling
+  // Profile Form Details Submission
   const profileBanner = document.getElementById('profileBanner');
   
   function showBanner(bannerEl, message, isSuccess = false) {
@@ -626,7 +648,7 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
         payload.confirm_new_password = confirmNewPass;
       }
 
-      fetch('backend/profile/update_profile.php', {
+      fetch('/api/profile/update', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -660,6 +682,24 @@ $dashboardUrl = ((int)$_SESSION['role_id'] === 1) ? 'admin_dashboard.php' : 'das
       });
     }
   });
+
+  // Logout operations
+  function handleLogout(e) {
+    e.preventDefault();
+    fetch('/api/auth/logout', {
+      method: 'POST'
+    })
+    .then(() => {
+      window.location.href = '1.html';
+    })
+    .catch(err => {
+      console.error('Logout error:', err);
+      window.location.href = '1.html';
+    });
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+  document.getElementById('mobileLogoutBtn').addEventListener('click', handleLogout);
 </script>
 </body>
 </html>

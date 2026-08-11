@@ -1,22 +1,3 @@
-<?php
-require_once __DIR__ . '/backend/middleware/require_admin.php';
-require_once __DIR__ . '/backend/config/database.php';
-
-// Fetch stats for cards
-try {
-    // Total Users
-    $totalUsers = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
-    // Admin Count (role_id = 1)
-    $totalAdmins = $pdo->query("SELECT COUNT(*) FROM users WHERE role_id = 1")->fetchColumn();
-    // User Count (role_id = 2)
-    $totalNormalUsers = $pdo->query("SELECT COUNT(*) FROM users WHERE role_id = 2")->fetchColumn();
-    // Recent Users (joined in the last 7 days)
-    $totalRecent = $pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)")->fetchColumn();
-} catch (PDOException $e) {
-    error_log("Admin stats load database error: " . $e->getMessage());
-    $totalUsers = $totalAdmins = $totalNormalUsers = $totalRecent = 0;
-}
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -345,7 +326,7 @@ try {
 <!-- ================= NAVBAR ================= -->
 <header class="navbar">
   <div class="nav-inner">
-    <a href="admin_dashboard.php" class="brand">
+    <a href="admin_dashboard.html" class="brand">
       <span class="brand-mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 12.5A9 9 0 1 1 11.5 3a7 7 0 0 0 9.5 9.5Z" fill="#161005"/></svg>
       </span>
@@ -353,12 +334,12 @@ try {
     </a>
 
     <nav class="nav-links" aria-label="Primary">
-      <a href="admin_dashboard.php" class="active">Admin Roster</a>
-      <a href="profile.php">My Profile</a>
+      <a href="admin_dashboard.html" class="active">Admin Roster</a>
+      <a href="profile.html">My Profile</a>
     </nav>
 
     <div class="nav-actions">
-      <a href="backend/auth/logout.php" class="btn btn-ghost">Logout</a>
+      <button class="btn btn-ghost" id="logoutBtn">Logout</button>
       <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
         <svg id="menuIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         <svg id="menuIconClose" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -367,9 +348,9 @@ try {
   </div>
 
   <div class="mobile-panel" id="mobilePanel">
-    <a href="admin_dashboard.php" class="active">Admin Roster</a>
-    <a href="profile.php">My Profile</a>
-    <a href="backend/auth/logout.php">Logout</a>
+    <a href="admin_dashboard.html" class="active">Admin Roster</a>
+    <a href="profile.html">My Profile</a>
+    <a href="#" id="mobileLogoutBtn">Logout</a>
   </div>
 </header>
 
@@ -393,19 +374,19 @@ try {
     <section class="stats-grid">
       <div class="stat-card">
         <div class="label">Total Members</div>
-        <div class="val"><?php echo $totalUsers; ?></div>
+        <div class="val" id="statTotal">0</div>
       </div>
       <div class="stat-card">
         <div class="label">Admins</div>
-        <div class="val"><?php echo $totalAdmins; ?></div>
+        <div class="val" id="statAdmins">0</div>
       </div>
       <div class="stat-card">
         <div class="label">Standard Users</div>
-        <div class="val"><?php echo $totalNormalUsers; ?></div>
+        <div class="val" id="statUsers">0</div>
       </div>
       <div class="stat-card">
         <div class="label">New (Last 7 Days)</div>
-        <div class="val"><?php echo $totalRecent; ?></div>
+        <div class="val" id="statNew">0</div>
       </div>
     </section>
 
@@ -419,7 +400,7 @@ try {
         <table id="usersTable">
           <thead>
             <tr>
-              <th style="width: 80px;">ID</th>
+              <th style="width: 100px;">ID</th>
               <th style="width: 80px;">Avatar</th>
               <th>Name</th>
               <th>Email</th>
@@ -429,7 +410,6 @@ try {
             </tr>
           </thead>
           <tbody id="usersTableBody">
-            <!-- Dynamically populated via JS -->
             <tr>
               <td colspan="7" style="text-align: center; color: var(--text-faint); padding: 2rem;">Loading roster members...</td>
             </tr>
@@ -473,8 +453,8 @@ try {
       <div class="field" id="addRoleField">
         <label for="addRole">System Role</label>
         <select id="addRole">
-          <option value="2" selected>User (Default)</option>
-          <option value="1">Admin</option>
+          <option value="user" id="addRoleUserOption">User (Default)</option>
+          <option value="admin" id="addRoleAdminOption">Admin</option>
         </select>
       </div>
 
@@ -526,8 +506,8 @@ try {
       <div class="field" id="editRoleField">
         <label for="editRole">System Role</label>
         <select id="editRole">
-          <option value="2">User</option>
-          <option value="1">Admin</option>
+          <option value="user" id="editRoleUserOption">User</option>
+          <option value="admin" id="editRoleAdminOption">Admin</option>
         </select>
       </div>
 
@@ -590,8 +570,9 @@ try {
     iconClose.style.display = open ? 'block' : 'none';
   });
 
-  // Current Logged In Admin User ID (for restricting self-deletion)
-  const currentAdminId = <?php echo (int)$_SESSION['user_id']; ?>;
+  let currentAdminId = null;
+  let roleAdminId = '';
+  let roleUserId = '';
 
   // Validation regex
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -642,13 +623,37 @@ try {
     openModal('addModal');
   });
 
+  // Verify Admin Session on Load
+  fetch('/api/auth/session')
+    .then(res => res.json())
+    .then(data => {
+      if (!data.logged_in) {
+        window.location.href = '1.html';
+        return;
+      }
+      if (data.user.role_name !== 'Admin') {
+        window.location.href = 'dashboard.html';
+        return;
+      }
+      currentAdminId = data.user.id;
+
+      // Now fetch available Roles schema IDs for options
+      // Note: We can fetch it by querying any endpoint or fetch users first,
+      // but let's query users list first to identify role definitions.
+      loadUsersTable();
+    })
+    .catch(err => {
+      console.error('Session verify failed:', err);
+      window.location.href = '1.html';
+    });
+
   // Load Registry table dynamically
   function loadUsersTable() {
     const tbody = document.getElementById('usersTableBody');
     const indicator = document.getElementById('refreshIndicator');
     indicator.innerText = 'Syncing...';
 
-    fetch('backend/users/read.php')
+    fetch('/api/users')
       .then(res => res.json())
       .then(data => {
         if (!data.success) {
@@ -659,25 +664,54 @@ try {
 
         indicator.innerText = 'Roster Synchronized';
         
-        if (data.users.length === 0) {
+        const users = data.users;
+        
+        // Calculate Statistics dynamically in JavaScript
+        document.getElementById('statTotal').innerText = users.length;
+        
+        const adminCount = users.filter(u => u.role_name === 'Admin').length;
+        document.getElementById('statAdmins').innerText = adminCount;
+        document.getElementById('statUsers').innerText = users.length - adminCount;
+
+        const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const recentCount = users.filter(u => new Date(u.created_at).getTime() >= oneWeekAgo).length;
+        document.getElementById('statNew').innerText = recentCount;
+
+        // Map Roles IDs
+        if (users.length > 0) {
+          const sampleAdmin = users.find(u => u.role_name === 'Admin');
+          if (sampleAdmin) {
+            roleAdminId = sampleAdmin.role_id;
+            document.querySelectorAll('#editRoleAdminOption, #addRoleAdminOption').forEach(opt => opt.value = roleAdminId);
+          }
+          const sampleUser = users.find(u => u.role_name === 'User');
+          if (sampleUser) {
+            roleUserId = sampleUser.role_id;
+            document.querySelectorAll('#editRoleUserOption, #addRoleUserOption').forEach(opt => opt.value = roleUserId);
+          }
+        }
+
+        if (users.length === 0) {
           tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-faint); padding:2rem;">No roster members found.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = '';
-        data.users.forEach(user => {
+        users.forEach(user => {
           const tr = document.createElement('tr');
           
           // ID Cell
           const idCell = document.createElement('td');
           idCell.className = 'mono';
+          idCell.style.fontSize = '0.8rem';
+          idCell.style.color = 'var(--text-faint)';
           idCell.innerText = user.id;
           tr.appendChild(idCell);
 
           // Avatar Cell
           const avatarCell = document.createElement('td');
           if (user.profile_picture) {
-            avatarCell.innerHTML = `<img src="${user.profile_picture}" alt="${user.name} Avatar" class="table-avatar" />`;
+            avatarCell.innerHTML = `<img src="/${user.profile_picture}" alt="${user.name} Avatar" class="table-avatar" />`;
           } else {
             const letter = user.name.charAt(0).toUpperCase();
             avatarCell.innerHTML = `<div class="table-avatar-letters">${letter}</div>`;
@@ -697,7 +731,7 @@ try {
 
           // Role Badge Cell
           const roleCell = document.createElement('td');
-          const isUserAdmin = (user.role_id === 1);
+          const isUserAdmin = (user.role_name === 'Admin');
           roleCell.innerHTML = `<span class="badge ${isUserAdmin ? 'admin' : 'user'}">${user.role_name}</span>`;
           tr.appendChild(roleCell);
 
@@ -705,7 +739,7 @@ try {
           const dateCell = document.createElement('td');
           dateCell.className = 'mono';
           dateCell.style.fontSize = '0.82rem';
-          dateCell.innerText = user.created_at.split(' ')[0]; // Show only date part
+          dateCell.innerText = new Date(user.created_at).toISOString().split('T')[0];
           tr.appendChild(dateCell);
 
           // Action buttons cell
@@ -752,9 +786,6 @@ try {
       });
   }
 
-  // Load registry tables immediately
-  loadUsersTable();
-
   // Create/Add Form Submit Handling
   const addBanner = document.getElementById('addBanner');
   document.getElementById('addUserForm').addEventListener('submit', (e) => {
@@ -768,7 +799,7 @@ try {
     const name = document.getElementById('addName').value.trim();
     const email = document.getElementById('addEmail').value.trim();
     const phone = document.getElementById('addPhone').value.trim();
-    const roleId = parseInt(document.getElementById('addRole').value);
+    const roleId = document.getElementById('addRole').value;
     const password = document.getElementById('addPassword').value;
 
     const nameOk = /^[a-zA-Z\s]+$/.test(name) && name.length > 0;
@@ -785,7 +816,7 @@ try {
       saveBtn.disabled = true;
       saveBtn.innerText = 'Saving...';
 
-      fetch('backend/users/create.php', {
+      fetch('/api/users', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -829,7 +860,7 @@ try {
     openModal('editModal');
     const editBanner = document.getElementById('editBanner');
     
-    fetch(`backend/users/read.php?id=${id}`)
+    fetch(`/api/users/${id}`)
       .then(res => res.json())
       .then(data => {
         if (!data.success) {
@@ -856,7 +887,7 @@ try {
     e.preventDefault();
     clearBanner(editBanner);
 
-    const id = parseInt(document.getElementById('editId').value);
+    const id = document.getElementById('editId').value;
     const nameField = document.getElementById('editNameField');
     const emailField = document.getElementById('editEmailField');
     const passField = document.getElementById('editPasswordField');
@@ -864,7 +895,7 @@ try {
     const name = document.getElementById('editName').value.trim();
     const email = document.getElementById('editEmail').value.trim();
     const phone = document.getElementById('editPhone').value.trim();
-    const roleId = parseInt(document.getElementById('editRole').value);
+    const roleId = document.getElementById('editRole').value;
     const password = document.getElementById('editPassword').value;
 
     const nameOk = /^[a-zA-Z\s]+$/.test(name) && name.length > 0;
@@ -886,7 +917,6 @@ try {
       saveBtn.innerText = 'Saving...';
 
       const payload = {
-        id: id,
         name: name,
         email: email,
         phone: phone,
@@ -896,8 +926,8 @@ try {
         payload.password = password;
       }
 
-      fetch('backend/users/update.php', {
-        method: 'POST',
+      fetch(`/api/users/${id}`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
@@ -916,7 +946,7 @@ try {
         showBanner(editBanner, data.message, true);
         loadUsersTable();
         
-        // If the admin edited their own role/name, reload the page to refresh UI
+        // If the admin edited their own details, reload page to refresh UI
         if (id === currentAdminId) {
           setTimeout(() => {
             window.location.reload();
@@ -955,13 +985,11 @@ try {
     deleteBtn.disabled = true;
     deleteBtn.innerText = 'Deleting...';
 
-    fetch('backend/users/delete.php', {
-      method: 'POST',
+    fetch(`/api/users/${deleteId}`, {
+      method: 'DELETE',
       headers: {
-        'Content-Type': 'application/json',
         'Accept': 'application/json'
-      },
-      body: JSON.stringify({ id: deleteId })
+      }
     })
     .then(res => {
       return res.json().then(data => {
@@ -987,6 +1015,24 @@ try {
       deleteBtn.innerText = 'Delete Account';
     });
   });
+
+  // Logout operations
+  function handleLogout(e) {
+    e.preventDefault();
+    fetch('/api/auth/logout', {
+      method: 'POST'
+    })
+    .then(() => {
+      window.location.href = '1.html';
+    })
+    .catch(err => {
+      console.error('Logout error:', err);
+      window.location.href = '1.html';
+    });
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+  document.getElementById('mobileLogoutBtn').addEventListener('click', handleLogout);
 </script>
 </body>
 </html>

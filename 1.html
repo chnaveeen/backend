@@ -551,14 +551,14 @@
 
 <script>
   // ----- Session check on load -----
-  fetch('backend/auth/session_check.php')
+  fetch('/api/auth/session')
     .then(res => res.json())
     .then(data => {
       if (data.logged_in) {
-        if (data.user.role_id === 1) {
-          window.location.href = 'admin_dashboard.php';
+        if (data.user.role_name === 'Admin') {
+          window.location.href = 'admin_dashboard.html';
         } else {
-          window.location.href = 'dashboard.php';
+          window.location.href = 'dashboard.html';
         }
       }
     })
@@ -648,7 +648,7 @@
       submitBtn.disabled = true;
       submitBtn.innerText = 'Signing in...';
 
-      fetch('backend/auth/login.php', {
+      fetch('/api/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -707,7 +707,7 @@
       submitBtn.disabled = true;
       submitBtn.innerText = 'Creating account...';
 
-      fetch('backend/auth/register.php', {
+      fetch('/api/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
