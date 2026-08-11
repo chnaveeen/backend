@@ -1,0 +1,31 @@
+# User Management System .gitignore
+
+# Database credentials (sensitive passwords)
+backend/config/db_credentials.php
+
+# Uploaded user media files
+backend/uploads/profile/*
+!backend/uploads/profile/.gitkeep
+
+# System files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# IDE and Editor directories
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# Logs and debug notes
+error_log
+*.log
+
+# Temp scratch script directories
+scratch/
+node_modules/
+package-lock.json

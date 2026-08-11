@@ -289,6 +289,23 @@
     .footer-cols{ grid-template-columns:repeat(3, auto); gap:3.5rem; }
     .footer-bottom{ flex-direction:row; justify-content:space-between; align-items:center; }
   }
+  .form-banner{
+    padding:0.75rem 0.9rem;
+    border-radius:9px;
+    margin-bottom:1.2rem;
+    font-size:0.85rem;
+    line-height:1.4;
+  }
+  .form-banner.error{
+    background:rgba(229,101,78,0.12);
+    border:1px solid var(--danger);
+    color:var(--danger);
+  }
+  .form-banner.success{
+    background:rgba(74,223,128,0.12);
+    border:1px solid #4ADF80;
+    color:#4ADF80;
+  }
 </style>
 </head>
 <body>
@@ -372,6 +389,7 @@
               <h2>Clock back in</h2>
               <p>Sign in to see your shifts, swaps, and team updates.</p>
             </div>
+            <div class="form-banner" id="loginBanner" style="display:none;"></div>
 
             <form id="loginForm" novalidate>
               <div class="field" id="loginEmailField">
@@ -428,6 +446,7 @@
               <h2>Set up your roster</h2>
               <p>Create an account to start building schedules that work.</p>
             </div>
+            <div class="form-banner" id="registerBanner" style="display:none;"></div>
 
             <form id="registerForm" novalidate>
               <div class="field" id="regNameField">
@@ -531,6 +550,20 @@
 </footer>
 
 <script>
+  // ----- Session check on load -----
+  fetch('backend/auth/session_check.php')
+    .then(res => res.json())
+    .then(data => {
+      if (data.logged_in) {
+        if (data.user.role_id === 1) {
+          window.location.href = 'admin_dashboard.php';
+        } else {
+          window.location.href = 'dashboard.php';
+        }
+      }
+    })
+    .catch(err => console.error('Session check failed:', err));
+
   // ----- Mobile nav toggle -----
   const menuToggle = document.getElementById('menuToggle');
   const mobilePanel = document.getElementById('mobilePanel');
@@ -547,14 +580,27 @@
   // ----- Panel switching (login / register) -----
   const loginPanel = document.getElementById('loginPanel');
   const registerPanel = document.getElementById('registerPanel');
+  const loginBanner = document.getElementById('loginBanner');
+  const registerBanner = document.getElementById('registerBanner');
 
   function showLogin(){
     registerPanel.classList.remove('active');
     loginPanel.classList.add('active');
+    clearBanners();
   }
   function showRegister(){
     loginPanel.classList.remove('active');
     registerPanel.classList.add('active');
+    clearBanners();
+  }
+
+  function clearBanners() {
+    loginBanner.style.display = 'none';
+    loginBanner.className = 'form-banner';
+    loginBanner.innerText = '';
+    registerBanner.style.display = 'none';
+    registerBanner.className = 'form-banner';
+    registerBanner.innerText = '';
   }
 
   document.getElementById('toRegister').addEventListener('click', showRegister);
@@ -570,14 +616,22 @@
     });
   });
 
-  // ----- Simple client-side validation (frontend only, no backend) -----
+  // ----- Simple client-side validation -----
   function setInvalid(fieldEl, invalid){
     fieldEl.classList.toggle('invalid', invalid);
   }
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+  // Show banner messages
+  function showBanner(bannerEl, message, isSuccess = false) {
+    bannerEl.innerText = message;
+    bannerEl.className = 'form-banner ' + (isSuccess ? 'success' : 'error');
+    bannerEl.style.display = 'block';
+  }
+
   document.getElementById('loginForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    loginBanner.style.display = 'none';
     const emailField = document.getElementById('loginEmailField');
     const passField = document.getElementById('loginPasswordField');
     const email = document.getElementById('loginEmail').value.trim();
@@ -588,13 +642,45 @@
     setInvalid(emailField, !emailOk);
     setInvalid(passField, !passOk);
 
-    if(emailOk && passOk){
-      alert('Frontend only — hook this form up to your auth API.');
+    if (emailOk && passOk) {
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Signing in...';
+
+      fetch('backend/auth/login.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ email: email, password: pass })
+      })
+      .then(res => {
+        return res.json().then(data => {
+          if (!res.ok) {
+            throw new Error(data.message || 'Login failed');
+          }
+          return data;
+        });
+      })
+      .then(data => {
+        showBanner(loginBanner, data.message || 'Login successful!', true);
+        setTimeout(() => {
+          window.location.href = data.redirect;
+        }, 600);
+      })
+      .catch(err => {
+        showBanner(loginBanner, err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      });
     }
   });
 
   document.getElementById('registerForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    registerBanner.style.display = 'none';
     const nameField = document.getElementById('regNameField');
     const emailField = document.getElementById('regEmailField');
     const passField = document.getElementById('regPasswordField');
@@ -605,7 +691,7 @@
     const pass = document.getElementById('regPassword').value;
     const confirm = document.getElementById('regConfirm').value;
 
-    const nameOk = name.length > 0;
+    const nameOk = /^[a-zA-Z\s]+$/.test(name) && name.length > 0;
     const emailOk = emailRe.test(email);
     const passOk = pass.length >= 8;
     const confirmOk = confirm === pass && confirm.length > 0;
@@ -615,8 +701,45 @@
     setInvalid(passField, !passOk);
     setInvalid(confirmField, !confirmOk);
 
-    if(nameOk && emailOk && passOk && confirmOk){
-      alert('Frontend only — hook this form up to your auth API.');
+    if (nameOk && emailOk && passOk && confirmOk) {
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Creating account...';
+
+      fetch('backend/auth/register.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          name: name,
+          email: email,
+          password: pass,
+          confirm: confirm
+        })
+      })
+      .then(res => {
+        return res.json().then(data => {
+          if (!res.ok) {
+            throw new Error(data.message || 'Registration failed');
+          }
+          return data;
+        });
+      })
+      .then(data => {
+        showBanner(registerBanner, data.message || 'Registration successful!', true);
+        e.target.reset();
+        setTimeout(() => {
+          showLogin();
+        }, 1500);
+      })
+      .catch(err => {
+        showBanner(registerBanner, err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      });
     }
   });
 </script>
