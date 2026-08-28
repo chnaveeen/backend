@@ -1,0 +1,457 @@
+/* Custom Dark-Mode Stylesheet for Nightshift User Management System */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+
+:root {
+    --bg: #0F1419;
+    --surface: #171E26;
+    --surface-2: #1E2730;
+    --border: #2A3440;
+    --amber: #F5A623;
+    --amber-dim: #C9871A;
+    --blue: #4A9EFF;
+    --text: #F4F1EA;
+    --text-muted: #8B94A3;
+    --text-faint: #5C6572;
+    --danger: #E5654E;
+    --success: #4ADF80;
+    --radius: 14px;
+    --max: 1200px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+h1, h2, h3, .display {
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: -0.01em;
+}
+
+.mono {
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.02em;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--amber);
+}
+
+button {
+    font-family: inherit;
+}
+
+/* ---------- Ambient backdrop ---------- */
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.glow {
+    position: absolute;
+    width: 60vw;
+    height: 60vw;
+    max-width: 600px;
+    max-height: 600px;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.16;
+}
+
+.glow.amber {
+    background: var(--amber);
+    top: -10%;
+    left: -10%;
+}
+
+.glow.blue {
+    background: var(--blue);
+    bottom: -15%;
+    right: -10%;
+    opacity: 0.10;
+}
+
+/* ================= NAVBAR ================= */
+.navbar-custom {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(15, 20, 25, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0.9rem 1.25rem;
+}
+
+.nav-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text);
+}
+
+.brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--amber), var(--amber-dim));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.nav-links {
+    display: flex;
+    gap: 1.75rem;
+    align-items: center;
+}
+
+.nav-links a {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: color .15s;
+}
+
+.nav-links a:hover, .nav-links a.active {
+    color: var(--text);
+}
+
+.nav-links a.active {
+    font-weight: 600;
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+/* Custom Buttons matching design */
+.btn-custom {
+    border: none;
+    border-radius: 9px;
+    padding: 0.55rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: transform .12s, opacity .12s, background .15s;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.btn-custom:active {
+    transform: scale(0.97);
+}
+
+.btn-custom-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+}
+
+.btn-custom-ghost:hover {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+.btn-custom-primary {
+    background: var(--amber);
+    color: #161005;
+}
+
+.btn-custom-primary:hover {
+    background: #ffb63e;
+    color: #161005;
+}
+
+.btn-custom-danger {
+    background: rgba(229, 101, 78, 0.1);
+    color: var(--danger);
+    border: 1px solid rgba(229, 101, 78, 0.2);
+}
+
+.btn-custom-danger:hover {
+    background: var(--danger);
+    color: #fff;
+}
+
+.btn-custom-edit {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.btn-custom-edit:hover {
+    background: var(--border);
+    color: var(--text);
+}
+
+/* ================= FOOTER ================= */
+footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    margin-top: auto;
+}
+
+.footer-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 1.5rem;
+}
+
+.footer-top {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+@media (min-width: 760px) {
+    .footer-top {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-start;
+    }
+}
+
+.footer-brand p {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    max-width: 34ch;
+    margin-top: 0.7rem;
+    line-height: 1.55;
+}
+
+.footer-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem;
+}
+
+@media (min-width: 760px) {
+    .footer-cols {
+        grid-template-columns: repeat(3, auto);
+        gap: 3.5rem;
+    }
+}
+
+.footer-col h4 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 0.85rem;
+}
+
+.footer-col a {
+    display: block;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    padding: 0.3rem 0;
+    transition: color .15s;
+}
+
+.footer-col a:hover {
+    color: var(--text);
+}
+
+.footer-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1.25rem;
+}
+
+@media (min-width: 760px) {
+    .footer-bottom {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
+
+.socials {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.socials a {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transition: all .15s;
+}
+
+.socials a:hover {
+    color: var(--amber);
+    border-color: var(--amber-dim);
+}
+
+.copyright {
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+/* ================= MODAL OVERRIDES ================= */
+.modal-content-custom {
+    background-color: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    color: var(--text) !important;
+    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.8);
+}
+
+.modal-header-custom {
+    border-bottom: 1px solid var(--border) !important;
+    padding: 1.25rem 1.5rem !important;
+}
+
+.modal-footer-custom {
+    border-top: 1px solid var(--border) !important;
+    padding: 1.25rem 1.5rem !important;
+}
+
+/* Form Styles */
+.form-control-custom {
+    background-color: var(--surface-2) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 9px !important;
+    padding: 0.72rem 0.85rem !important;
+    font-size: 0.92rem !important;
+    transition: border-color .15s, background-color .15s !important;
+}
+
+.form-control-custom:focus {
+    border-color: var(--amber) !important;
+    background-color: var(--surface) !important;
+    box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.2) !important;
+    outline: none !important;
+}
+
+.form-control-custom::placeholder {
+    color: var(--text-faint) !important;
+}
+
+.form-select-custom {
+    background-color: var(--surface-2) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 9px !important;
+    padding: 0.72rem 0.85rem !important;
+    font-size: 0.92rem !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238B94A3' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+}
+
+.form-select-custom:focus {
+    border-color: var(--amber) !important;
+    background-color: var(--surface) !important;
+    box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.2) !important;
+}
+
+/* Custom Alert Banners */
+.form-banner-custom {
+    padding: 0.75rem 0.9rem;
+    border-radius: 9px;
+    margin-bottom: 1.2rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    display: none;
+}
+
+.form-banner-custom.error {
+    background: rgba(229,101,78,0.12);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    display: block;
+}
+
+.form-banner-custom.success {
+    background: rgba(74,223,128,0.12);
+    border: 1px solid #4ADF80;
+    color: #4ADF80;
+    display: block;
+}
+
+/* Eyebrows & Badges */
+.eyebrow-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--amber);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    background: rgba(245,166,35,0.1);
+    border: 1px solid rgba(245,166,35,0.25);
+    padding: 0.3rem 0.65rem;
+    border-radius: 100px;
+    margin-bottom: 1rem;
+}
+
+.badge-custom {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.15rem 0.5rem;
+    border-radius: 100px;
+    border: 1px solid transparent;
+}
+
+.badge-custom.admin {
+    color: var(--amber);
+    background: rgba(245,166,35,0.08);
+    border-color: rgba(245,166,35,0.2);
+}
+
+.badge-custom.user {
+    color: var(--blue);
+    background: rgba(74,158,255,0.08);
+    border-color: rgba(74,158,255,0.2);
+}
