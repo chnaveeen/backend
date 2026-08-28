@@ -4,6 +4,13 @@
 CREATE DATABASE IF NOT EXISTS `bookstore_management` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `bookstore_management`;
 
+-- Drop tables in reverse dependency order to prevent foreign key checks issues
+DROP TABLE IF EXISTS `order_items`;
+DROP TABLE IF EXISTS `orders`;
+DROP TABLE IF EXISTS `books`;
+DROP TABLE IF EXISTS `users`;
+DROP TABLE IF EXISTS `categories`;
+
 -- 1. Categories Table
 CREATE TABLE IF NOT EXISTS `categories` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -18,7 +25,8 @@ CREATE TABLE IF NOT EXISTS `users` (
     `email` VARCHAR(100) NOT NULL UNIQUE,
     `password_hash` VARCHAR(255) NOT NULL,
     `role` ENUM('Admin', 'User') NOT NULL DEFAULT 'User',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_users_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Books Table
@@ -32,7 +40,9 @@ CREATE TABLE IF NOT EXISTS `books` (
     `cover_image` VARCHAR(255) DEFAULT NULL,
     `stock` INT NOT NULL DEFAULT 0,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+    FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    INDEX `idx_books_title` (`title`),
+    INDEX `idx_books_author` (`author`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Orders Table
@@ -56,11 +66,6 @@ CREATE TABLE IF NOT EXISTS `order_items` (
     FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (`book_id`) REFERENCES `books` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Indexes for search performance
-CREATE INDEX `idx_books_title` ON `books` (`title`);
-CREATE INDEX `idx_books_author` ON `books` (`author`);
-CREATE INDEX `idx_users_email` ON `users` (`email`);
 
 -- Seed Categories
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
